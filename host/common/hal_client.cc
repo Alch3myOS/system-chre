@@ -342,8 +342,9 @@ void HalClient::tryReconnectEndpoints(HalClient *halClient) {
   LOGW("CHRE has restarted. Reconnecting endpoints of %s",
        halClient->mClientName.c_str());
   std::lock_guard lockGuard(halClient->mConnectedEndpointsLock);
-  for (const auto &[endpointId, endpointInfo] :
-       halClient->mConnectedEndpoints) {
+  for (auto it = halClient->mConnectedEndpoints.begin();
+       it != halClient->mConnectedEndpoints.end();) {
+    const auto &[endpointId, endpointInfo] = *it;
     if (!halClient
              ->callIfConnected(
                  [&endpointInfo](const std::shared_ptr<IContextHub> &hub) {
@@ -353,10 +354,11 @@ void HalClient::tryReconnectEndpoints(HalClient *halClient) {
       LOGE("Failed to set up the connected state for endpoint %" PRIu16
            " of %s after HAL restarts.",
            endpointId, halClient->mClientName.c_str());
-      halClient->mConnectedEndpoints.erase(endpointId);
+      it = halClient->mConnectedEndpoints.erase(it);
     } else {
       LOGI("Reconnected endpoint %" PRIu16 " of %s to CHRE HAL", endpointId,
            halClient->mClientName.c_str());
+      ++it;
     }
   }
 }
